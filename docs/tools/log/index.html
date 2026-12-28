@@ -107,10 +107,17 @@
         .annotation-current { outline: 2px solid #2868a8; outline-offset: 1px; }
         #annotationTip {
             position: fixed; z-index: 1900; width: max-content; max-width: min(26rem, calc(100vw - 16px));
-            max-height: 45vh; overflow: auto; padding: 8px 12px; border-radius: 5px;
-            background: #253247; color: white; box-shadow: 0 2px 8px #0003;
+            --tip-color: #253247;
+            border-radius: 5px; background: var(--tip-color); color: white; box-shadow: 0 2px 8px #0003;
             white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45;
         }
+        #annotationTipText { max-height: 45vh; overflow: auto; padding: 8px 12px; }
+        #annotationTip::before {
+            content: ''; position: absolute; left: var(--tip-x); transform: translateX(-50%);
+            border: 7px solid transparent; pointer-events: none;
+        }
+        #annotationTip[data-side="below"]::before { bottom: 100%; border-top: 0; border-bottom-color: var(--tip-color); }
+        #annotationTip[data-side="above"]::before { top: 100%; border-bottom: 0; border-top-color: var(--tip-color); }
         .mark-cell {
             flex-shrink: 0;
             width: 200px;
@@ -787,7 +794,7 @@
             <button type="submit" class="button primary" form="logInputForm" value="accept">确定</button>
         </div>
     </dialog>
-    <div id="annotationTip" role="tooltip" hidden></div>
+    <div id="annotationTip" role="tooltip" hidden><div id="annotationTipText"></div></div>
     <dialog id="annotationPanel" class="log-dialog" aria-labelledby="annotationPanelTitle">
         <h3 id="annotationPanelTitle">文本批注</h3>
         <div id="annotationList" class="log-dialog-body"></div>
@@ -910,6 +917,7 @@
             <button class="button" onclick="window.openSearch()" title="搜索日志（Ctrl / Cmd + F）">搜索</button>
             <button id="copyButton" class="button" onclick="window.copyContent()">复制内容</button>
             <button id="exportButton" class="button" onclick="window.doExport()">导出 HTML</button>
+            <button id="exportPdfButton" class="button" onclick="window.exportPdf()" title="将当前结果直接下载为 PDF 文件">导出 PDF</button>
         </div>
     </div>
     <div id="virtualContainer" role="region" aria-label="日志内容" tabindex="0">
@@ -1373,7 +1381,7 @@ window.decorate(false);
         function compareHighlightHits(a, b) {
             return a.index - b.index || b.pattern.length - a.pattern.length;
         }
-        window.highlightDecorate = function(text, displayIdx) {
+        function visitDecoratedText(text, displayIdx, notes, emit) {
             const events = [];
             function addRange(start, end, style, priority, keyword) {
                 const range = { start, end, length: end - start, style, priority, keyword };
@@ -1398,22 +1406,15 @@ window.decorate(false);
                     addRange(hit.index, hit.index + hit[0].length, ' class="' + cls + '"', 1);
                 }
             }
-            const notes = displayIdx === undefined ? null : annotationLines.get(window.displayLines[displayIdx].lineNum);
             notes?.forEach(range => events.push({ at: range.start, range }, { at: range.end, range }));
-            if (!events.length) return window.htmlEncode(text);
+            if (!events.length) return emit(text, '', '', null);
 
             // 每段只输出一次原文。重叠时优先当前导航命中、搜索、较长关键词；等长取靠前的。
             events.sort((a, b) => a.at - b.at);
             const active = new Set(), activeNotes = new Set();
-            let html = '', from = 0, style = '', noteIds = '';
+            let from = 0, style = '', noteIds = '', highlight = null;
             function flush(to) {
-                if (to === from) return;
-                let part = window.htmlEncode(text.slice(from, to));
-                if (noteIds) {
-                    const current = annotationNav.id !== null && noteIds.split(' ').includes(String(annotationNav.id));
-                    part = '<span class="annotated-text' + (current ? ' annotation-current' : '') + '" data-notes="' + noteIds + '" tabindex="0" aria-describedby="annotationTip">' + part + '</span>';
-                }
-                html += style ? '<span' + style + '>' + part + '</span>' : part;
+                if (to !== from) emit(text.slice(from, to), style, noteIds, highlight);
                 from = to;
             }
             for (let i = 0; i < events.length;) {
@@ -1441,9 +1442,22 @@ window.decorate(false);
                     flush(at);
                     style = next;
                     noteIds = nextIds;
+                    highlight = best?.keyword ? window.highlightKeywords[best.keyword] : null;
                 }
             }
             flush(text.length);
+        }
+        window.highlightDecorate = function(text, displayIdx) {
+            const notes = displayIdx === undefined ? null : annotationLines.get(window.displayLines[displayIdx].lineNum);
+            let html = '';
+            visitDecoratedText(text, displayIdx, notes, (segment, style, noteIds) => {
+                let part = window.htmlEncode(segment);
+                if (noteIds) {
+                    const current = annotationNav.id !== null && noteIds.split(' ').includes(String(annotationNav.id));
+                    part = '<span class="annotated-text' + (current ? ' annotation-current' : '') + '" data-notes="' + noteIds + '" tabindex="0" aria-describedby="annotationTip">' + part + '</span>';
+                }
+                html += style ? '<span' + style + '>' + part + '</span>' : part;
+            });
             return html;
         };
 
@@ -2062,20 +2076,27 @@ window.decorate(false);
             return anchor ? anchor.dataset.notes.split(' ').map(id => annotations.get(Number(id))).filter(entry => entry?.enabled) : [];
         }
         function showAnnotationTip(event) {
-            const anchor = event.target;
+            const anchor = event.target.closest('.annotated-text');
+            if (!anchor) return;
             const entries = annotationEntriesAt(anchor);
             if (!entries.length) return;
             clearTimeout(tipHideTimer);
-            annotationTip.textContent = entries.map(entry => entry.note).join('\n\n');
+            const text = document.getElementById('annotationTipText');
+            text.textContent = entries.map(entry => entry.note).join('\n\n');
             annotationTip.hidden = false;
-            annotationTip.scrollTop = 0;
-            const rect = anchor.getBoundingClientRect();
-            const x = event.type === 'pointerover' ? event.clientX : rect.left;
-            const y = event.type === 'pointerover' ? event.clientY : rect.bottom;
-            const left = Math.max(8, Math.min(x, innerWidth - annotationTip.offsetWidth - 8));
-            const top = y + 10 + annotationTip.offsetHeight <= innerHeight - 8 ? y + 10 : Math.max(8, y - annotationTip.offsetHeight - 10);
+            text.scrollTop = 0;
+            const rects = Array.from(anchor.getClientRects());
+            const pointer = event.type === 'pointerover';
+            const rect = (pointer && rects.find(r => event.clientY >= r.top && event.clientY <= r.bottom && event.clientX >= r.left && event.clientX <= r.right))
+                || rects.find(r => r.bottom > 0 && r.top < innerHeight) || anchor.getBoundingClientRect();
+            const x = pointer ? Math.max(rect.left, Math.min(event.clientX, rect.right)) : (rect.left + rect.right) / 2;
+            const width = annotationTip.offsetWidth, height = annotationTip.offsetHeight;
+            const left = Math.max(8, Math.min(x - width / 2, innerWidth - width - 8));
+            const below = rect.bottom + 8 + height <= innerHeight - 8 || innerHeight - rect.bottom >= rect.top;
+            annotationTip.dataset.side = below ? 'below' : 'above';
+            annotationTip.style.setProperty('--tip-x', Math.max(7, Math.min(x - left, width - 7)) + 'px');
             annotationTip.style.left = left + 'px';
-            annotationTip.style.top = top + 'px';
+            annotationTip.style.top = Math.max(8, Math.min(below ? rect.bottom + 8 : rect.top - height - 8, innerHeight - height - 8)) + 'px';
         }
         noteRows.addEventListener('pointerover', showAnnotationTip);
         noteRows.addEventListener('focusin', showAnnotationTip);
@@ -3149,50 +3170,124 @@ window.decorate(false);
         };
 
         // ============= 导出 =============
-        window.doExport = async function() {
-            let exportFileName = window.curFilePath;
-            if (exportFileName) {
-                const lastDotIndex = exportFileName.lastIndexOf('.');
-                if (lastDotIndex > 0) exportFileName = exportFileName.substring(0, lastDotIndex);
-                exportFileName = exportFileName + '_导出.html';
-            } else {
-                exportFileName = Date.now().toString() + '_导出.html';
-            }
-            var fileName = await showLogDialog('输入导出文件名', exportFileName);
-            if (!fileName) return;
-            let maxLN = 0;
-            for (let item of window.displayLines) {
-                if (item.lineNum >= 0) maxLN = Math.max(maxLN, item.lineNum);
-            }
-            const lnWidth = Math.max(30, Math.ceil(Math.log10(maxLN + 2)) * 10 + 10);
-            // 逐行flex布局，确保行号、内容、mark三列对齐
-            let rowsHtml = '';
-            for (let item of window.displayLines) {
-                if (item.type === 'collapsed') {
-                    rowsHtml += '<div class="row"><div class="ln-cell">&nbsp;</div>' +
-                        '<div class="ct-cell" style="background:#fff3cd; color:#856404; text-align:center; font-style:italic; border-top:1px dashed #ffc107; border-bottom:1px dashed #ffc107;">' + window.htmlEncode(item.text) + '</div>' +
-                        '<div class="mk-cell">&nbsp;</div></div>';
-                } else {
-                    const ln = item.lineNum;
-                    const mark = window.markLines[ln];
-                    const bgStyle = mark?.enabled ? LINE_MARK_BG_STYLE : '';
-                    const markText = mark?.enabled ? window.htmlEncode(mark.text) : '';
-                    const lineHtml = window.highlightDecorate(item.text);
-                    rowsHtml += '<div class="row">' +
-                        '<div class="ln-cell" style="' + bgStyle + '">' + (ln + 1) + '</div>' +
-                        '<div class="ct-cell" style="' + bgStyle + '">' + lineHtml + '</div>' +
-                        '<div class="mk-cell" style="' + bgStyle + '">' + markText + '</div></div>';
+        function exportBaseName() {
+            return (window.curFilePath?.replace(/(.+)\.[^.]*$/, '$1') || Date.now()) + '_导出';
+        }
+        function createExportLineRenderer() {
+            const printedNotes = new Set(), inks = new Map();
+            return (item, emit) => {
+                const ranges = annotationLines.get(item.lineNum);
+                visitDecoratedText(item.text, undefined, ranges, (segment, style, ids, highlight) => {
+                    let ink = null;
+                    if (ids) {
+                        const noteIds = ids.split(' ').map(Number);
+                        ink = inks.get(noteIds.find(id => inks.has(id))) ?? (highlight?.textColor === '#fff' ? '#ffdb00' : '#d4af37');
+                        for (const id of noteIds) if (!inks.has(id)) inks.set(id, ink);
+                    }
+                    emit(segment, style, highlight, ink);
+                });
+                const notes = [];
+                for (const { annotationId, start, end } of ranges || []) {
+                    if (printedNotes.has(annotationId)) continue;
+                    printedNotes.add(annotationId);
+                    notes.push({ text: '批注（' + item.text.slice(start, end) + '）：' + annotations.get(annotationId).note, color: inks.get(annotationId) });
                 }
+                return notes;
+            };
+        }
+        function buildLogReport(title) {
+            const renderLine = createExportLineRenderer();
+            const encode = window.htmlEncode;
+            let maxLN = 0;
+            const rows = [];
+            for (const item of window.displayLines) {
+                if (item.type === 'collapsed') {
+                    rows.push('<div class="collapsed">' + encode(item.text.replace(/，点击展开$/, '')) + '</div>');
+                    continue;
+                }
+                const ln = item.lineNum;
+                maxLN = Math.max(maxLN, ln);
+                const mark = window.markLines[ln];
+                let content = '';
+                const notes = renderLine(item, (segment, style, _highlight, ink) => {
+                    let part = encode(segment);
+                    if (ink) part = '<span class="annotation" style="text-decoration-color:' + ink + '">' + part + '</span>';
+                    content += style ? '<span' + style + '>' + part + '</span>' : part;
+                });
+                for (const note of notes) content += '<div class="note" style="color:' + note.color + '">' + encode(note.text) + '</div>';
+                rows.push('<div class="row' + (mark?.enabled ? ' marked' : '') + '"><div class="ln">' + (ln + 1) +
+                    '</div><div class="ct">' + content + '</div><div class="mk">' + (mark?.enabled ? encode(mark.text) : '') + '</div></div>');
             }
-            const exportHtml = '<html lang="zh-CN"><head><meta charset="UTF-8"><title>日志检查 · 导出结果</title><style>' +
-                'body{font-family:Arial,sans-serif;margin:20px;}' +
-                '.row{display:flex; width:100%;}' +
-                '.ln-cell{flex-shrink:0; width:' + lnWidth + 'px; text-align:center; padding-right:5px; color:gray; border-right:1px solid #ccc; font-size:16px; line-height:1.5; box-sizing:border-box;}' +
-                '.ct-cell{flex:1; padding-left:5px; white-space:pre-wrap; word-wrap:break-word; word-break:break-all; min-width:0; font-size:16px; line-height:1.5; box-sizing:border-box;}' +
-                '.ct-cell span{line-height:inherit;}' +
-                '.mk-cell{flex-shrink:0; width:200px; background-color:#f4f4f4; border-left:1px solid #ccc; color:gray; padding-left:5px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:16px; line-height:1.5; box-sizing:border-box;}' +
-                '</style></head><body><div id="realContent">' + rowsHtml + '</div></body></html>';
-            const blob = new Blob([exportHtml], { type: 'text/html' });
+            const lnWidth = Math.max(30, String(maxLN + 1).length * 10 + 10);
+            return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${encode(title)}</title><style>
+                *{box-sizing:border-box} body{--ln:${lnWidth}px;font:16px/1.5 Arial,sans-serif;margin:20px;color:#222}
+                .row{display:flex} .ln{flex:none;width:var(--ln);text-align:right;padding-right:5px;color:#555;border-right:1px solid #ccc}
+                .ct,.mk,.note{white-space:pre-wrap;overflow-wrap:anywhere} .ct{flex:1;min-width:0;padding-left:5px}
+                .mk{flex:none;width:200px;background:#f4f4f4;border-left:1px solid #ccc;padding-left:5px;color:#555}
+                .marked,.marked .mk{${LINE_MARK_BG_STYLE}} .note{font-size:.9em}
+                .annotation{text-decoration-line:underline;text-decoration-style:dashed;text-decoration-thickness:2px;text-underline-offset:2px}
+                .collapsed{text-align:center;color:#765600;background:#fff3cd;border-block:1px dashed #cbaf54;font-style:italic}
+                @page{margin:14mm} @media print{
+                    body{margin:0;font-size:10pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+                    .row{display:block;padding-left:var(--ln);min-height:1.5em;clear:both}
+                    .ln{float:left;margin-left:calc(-1 * var(--ln))} .ct{min-height:1.5em}
+                    .mk{width:auto;padding-left:5px;border:0;background:none}.mk:empty{display:none}.mk:not(:empty)::before{content:'行标记：'}
+                }</style></head><body><div id="realContent">${rows.join('')}</div></body></html>`;
+        }
+        function buildLogPdf(title) {
+            const content = [], renderLine = createExportLineRenderer();
+            for (const item of window.displayLines) {
+                if (item.type === 'collapsed') {
+                    content.push({ text: item.text.replace(/，点击展开$/, ''), alignment: 'center', color: '#765600' });
+                    continue;
+                }
+                const ln = item.lineNum, mark = window.markLines[ln];
+                const text = [{ text: (ln + 1) + '  ', color: '#666666' }];
+                const notes = renderLine(item, (segment, _style, highlight, ink) => {
+                    const span = { text: segment.replace(/\t/g, '    ') };
+                    if (highlight) { span.color = highlight.textColor; span.background = highlight.color; }
+                    else if (mark?.enabled) span.background = '#e5e7eb';
+                    if (ink) Object.assign(span, { decoration: 'underline', decorationStyle: 'dashed', decorationColor: ink });
+                    text.push(span);
+                });
+                content.push({ text });
+                for (const note of notes) content.push({ ...note, fontSize: 9, margin: [16, 0, 0, 2] });
+                if (mark?.enabled) content.push({ text: '行标记：' + mark.text, fontSize: 9, color: '#555555', margin: [16, 0, 0, 2] });
+            }
+            return { info: { title }, pageSize: 'A4', pageMargins: 36, defaultStyle: { font: 'LogSans', fontSize: 10, preserveLeadingSpaces: true }, content };
+        }
+        function loadLogPdfEngine() {
+            if (window.pdfMake?.fonts?.LogSans) return Promise.resolve(window.pdfMake);
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = './vendor/log-pdf.js';
+                script.onload = () => window.pdfMake?.fonts?.LogSans ? resolve(window.pdfMake) : reject(new Error('PDF 字体加载失败'));
+                script.onerror = () => { script.remove(); reject(new Error('PDF 组件加载失败')); };
+                document.head.append(script);
+            });
+        }
+        window.exportPdf = async function() {
+            const button = document.getElementById('exportPdfButton');
+            if (button.disabled) return;
+            if (!window.displayLines.length) return showLogDialog('当前没有可导出的日志。');
+            button.disabled = true;
+            button.textContent = '正在生成 PDF…';
+            try {
+                const name = exportBaseName(), report = buildLogPdf(name);
+                const engine = await loadLogPdfEngine();
+                await engine.createPdf(report).download(name + '.pdf');
+            } catch (error) {
+                console.error('导出 PDF 失败：', error);
+                showLogDialog('未能生成 PDF，请确认日志工具的 vendor 目录完整后重试。');
+            } finally {
+                button.disabled = false;
+                button.textContent = '导出 PDF';
+            }
+        };
+        window.doExport = async function() {
+            const fileName = await showLogDialog('输入导出文件名', exportBaseName() + '.html');
+            if (!fileName) return;
+            const blob = new Blob([buildLogReport('日志检查 · 导出结果')], { type: 'text/html' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
