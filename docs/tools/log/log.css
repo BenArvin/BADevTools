@@ -1,0 +1,59 @@
+body { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.mast { flex: none; }
+.mast-inner { min-height: 32px; }
+.log-output-tools { margin-inline-start: auto; justify-content: flex-end; }
+.log-workspace { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
+#bar { position: static; display: flex; flex: none; flex-wrap: wrap; gap: 4px 10px; align-items: center; z-index: auto; max-height: 45vh; overflow: auto; padding: 4px 6px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); box-shadow: none; }
+.log-tools, .log-output-tools, .log-group { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.log-tools { min-width: 0; }
+.log-tools .button { padding: 3px 8px; }
+.log-inspect { color: var(--soft); }
+.log-group { border-left: 1px solid var(--line); padding-left: 8px; gap: 4px; }
+.log-inspect button, .log-inspect select, #searchBar button, dialog form button { color: var(--ink); background: var(--canvas); border: 1px solid var(--line); border-radius: 2px; padding: 3px 8px; font-size: .86rem; }
+.log-inspect button:hover:not(:disabled), #searchBar button:hover, dialog form button:hover { background: var(--wash); border-color: var(--focus); }
+.log-inspect :disabled { opacity: .55; cursor: default; }
+.log-group button[aria-label] { padding-inline: 4px; }
+#virtualContainer { flex: 1; min-height: 0; background: var(--canvas); scrollbar-gutter: stable; }
+#virtualContainer:focus-visible { outline-offset: -1px; }
+#log-empty { padding: 32px 20px; color: var(--soft); text-align: center; }
+#log-empty strong { display: block; margin-bottom: 5px; color: var(--ink); font-weight: 550; }
+.line-row, .line-num-cell, .content-cell, .mark-cell { font: 14px/24px var(--mono); }
+.line-num-cell, .mark-cell { background: var(--surface); color: var(--soft); border-color: var(--line); }
+#virtualContainer { --mark-width: 0px; }
+#virtualContainer.has-marks { --mark-width: 200px; }
+#virtualContainer:not(.has-marks) .mark-cell { display: none; }
+#virtualContainer .mark-cell { width: var(--mark-width); }
+.mark-preview { color: var(--accent); }
+#searchBar { position: absolute; top: 22px; right: 0; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--field-line); background: var(--surface); border-radius: 2px; box-shadow: 0 2px 8px #0002; }
+#searchBar input[type=text] { background: var(--input); border-color: var(--field-line); max-width: 100%; }
+#searchBar input:focus, .add-filter-dialog textarea:focus { border-color: var(--focus); }
+#menu, .log-dialog { color: var(--ink); background: var(--canvas); border: 1px solid var(--field-line); border-radius: 3px; box-shadow: 0 4px 16px #0002; max-width: calc(100vw - 24px); }
+.log-dialog { width: 40rem; max-height: min(80vh, calc(100vh - 24px)); padding: 0; overflow: hidden; }
+.log-dialog.compact { width: 26rem; }
+.log-dialog.color-picker-popover { position: fixed; inset: auto; margin: 0; width: 17rem; }
+.log-dialog.color-picker-popover > h3 { overflow: auto; max-height: 25vh; }
+.log-dialog.color-picker-popover::backdrop { background: transparent; }
+.log-dialog[open] { display: flex; flex-direction: column; }
+.log-dialog::backdrop { background: #0005; }
+.log-dialog > h3 { flex: none; margin: 0; padding: 11px 16px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.log-dialog-body { padding: 14px 16px; overflow: auto; min-height: 0; }
+.log-dialog-actions { flex: none; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin: 0; padding: 9px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+.log-dialog-actions .dialog-dismiss { margin-inline-start: auto; }
+.log-dialog-body :is(input[type=text], input[type=number], textarea) { width: 100%; padding: 6px 8px; border: 1px solid var(--field-line); background: var(--input); color: var(--ink); font: inherit; }
+.range-fields { display: grid; gap: 10px; }
+.range-fields input { display: block; margin-top: 4px; }
+#addFilterInput { height: 9rem; resize: vertical; font-family: var(--mono); }
+.log-dialog-body .hint { margin-top: 6px; color: var(--soft); font-size: .85rem; }
+#menu { padding: 6px; }
+#menu button:not([hidden]) { padding: 3px 8px; color: var(--ink); font-size: .9rem; }
+#menu button:hover, #menu button:focus-visible { background: var(--wash); text-decoration: none; }
+.btn-add-range, .row-edit-btn { background: var(--button); }
+.btn-add-range:hover, .row-edit-btn:hover { background: var(--button-hover); }
+.btn-close-panel, .btn-clear-all { background: var(--subtle); border: 1px solid var(--line); color: var(--ink); }
+.btn-close-panel:hover, .btn-clear-all:hover { background: var(--wash); }
+.hidden-count-badge, .mark-count-badge, .highlight-count-badge, .filter-count-badge { background: var(--accent); color: white; }
+.add-filter-dialog textarea { font-family: var(--mono); }
+@media (max-width: 660px) {
+  .mast { overflow-x: auto; }
+  .mast-inner { min-width: max-content; align-items: stretch; flex-direction: row; }
+}

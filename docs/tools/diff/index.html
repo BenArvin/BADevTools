@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文本对比 · BA DevTools</title>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="./diff.css">
+  <script defer src="./engine.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="../../index.html"><span class="brand-icon" aria-hidden="true">&gt;_</span>BA DevTools</a>
+    <nav aria-label="主导航"><a href="../../index.html">工具总览</a><a href="../codec/index.html">编解码</a><a href="../timestamp/index.html">时间戳</a><a href="../format/index.html">格式化</a><a href="../log/index.html">日志检查</a><a aria-current="page" href="./index.html">文本对比</a></nav>
+  </div></header>
+  <main class="diff-workspace" aria-label="文本对比">
+    <noscript><p>此工具需要启用 JavaScript。</p></noscript>
+    <div class="workbar">
+      <div class="actions">
+        <button class="button primary" id="compare" type="button" title="开始对比（Ctrl / Cmd + Enter）">开始对比</button>
+        <button class="button" id="example" type="button">填入示例</button>
+        <button class="button" id="edit" type="button" hidden>返回编辑</button>
+      </div>
+      <span id="status" role="status">在两侧粘贴文本，也可以留空一侧。</span>
+      <div id="legend" class="legend" hidden><span class="minus">删除</span><span class="plus">新增</span></div>
+      <div id="change-nav" class="actions" hidden><button id="prev" class="button" type="button">上一处</button><span id="position" aria-live="polite"></span><button id="next" class="button" type="button">下一处</button></div>
+    </div>
+    <div id="inputs" class="split-input">
+      <section><label class="pane-head" for="original">原文</label><textarea id="original" spellcheck="false" placeholder="在此粘贴原始文本…"></textarea></section>
+      <section><label class="pane-head" for="modified">修改稿</label><textarea id="modified" spellcheck="false" placeholder="在此粘贴修改后的文本…"></textarea></section>
+    </div>
+    <section id="result" aria-label="并排对比结果" hidden>
+      <div class="review-body">
+        <div id="viewport" tabindex="0" role="region" aria-label="逐行差异">
+          <table>
+            <colgroup><col class="gutter-col"><col></colgroup>
+            <colgroup><col class="gutter-col"><col></colgroup>
+            <thead><tr><th class="gutter-title" scope="col" aria-label="原文行号">行号</th><th scope="col">原文</th><th class="gutter-title" scope="col" aria-label="修改稿行号">行号</th><th scope="col">修改稿</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <aside id="minimap" aria-label="全文差异缩略图" hidden>
+          <button type="button" id="map-track" aria-label="差异缩略图：悬停预览，点击跳转；方向键选择，回车跳转" aria-controls="viewport">
+            <canvas id="map-colors" aria-hidden="true"></canvas>
+            <span id="map-view" aria-hidden="true"></span>
+          </button>
+          <div id="map-preview" role="tooltip" hidden></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

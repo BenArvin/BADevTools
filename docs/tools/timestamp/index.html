@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="离线查看、复制秒或毫秒级 Unix 时间戳，双向转换日期时间。">
+  <title>Unix 时间戳 · BA DevTools</title>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="./time.css">
+  <script defer src="./time.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="../../index.html"><span class="brand-icon" aria-hidden="true">&gt;_</span>BA DevTools</a>
+    <nav aria-label="主导航"><a href="../../index.html">工具总览</a><a href="../codec/index.html">编解码</a><a aria-current="page" href="./index.html">时间戳</a><a href="../format/index.html">格式化</a><a href="../log/index.html">日志检查</a><a href="../diff/index.html">文本对比</a></nav>
+  </div></header>
+  <main class="wrap workspace">
+    <h1>Unix 时间戳</h1>
+    <noscript><p>此工具需要启用 JavaScript。</p></noscript>
+    <section class="clock-strip" aria-labelledby="clock-title">
+      <div><h2 id="clock-title">当前时间戳</h2><p>自动刷新，点击数字复制。</p></div>
+      <button type="button" class="clock-value" id="clock" title="复制当前显示的时间戳"><span id="clock-value">—</span><span class="copy-tag">复制</span></button>
+      <fieldset class="unit-switch"><legend>当前时间戳单位</legend>
+        <label><input type="radio" name="clock-unit" value="s" checked>秒</label><label><input type="radio" name="clock-unit" value="ms">毫秒</label>
+      </fieldset>
+      <span role="status" id="copy-feedback"></span>
+      <input id="manual-copy" hidden readonly aria-label="选中后手动复制的时间戳">
+    </section>
+    <div class="settings"><p class="note" id="help">未指定时区时使用所选时区；日期中的 Z 或 ±HH:mm 优先。</p>
+      <label>时区 <select id="zone"><option value="+08:00">UTC+08:00</option><option value="Z">UTC</option></select></label>
+    </div>
+    <div class="forms">
+      <form class="converter" id="from-stamp" aria-labelledby="stamp-title">
+        <h2 id="stamp-title">时间戳 → 日期时间</h2>
+        <div class="field-head"><label for="stamp">时间戳</label><label>输入单位 <select id="input-unit"><option value="s">秒（s）</option><option value="ms">毫秒（ms）</option></select></label></div>
+        <input id="stamp" class="value" type="text" autocomplete="off" spellcheck="false" aria-describedby="help">
+        <div class="actions"><button type="submit" class="button primary">转为日期时间</button><button type="button" class="button" id="fill-now">填入当前</button></div>
+        <label for="time-result">日期时间结果</label><input class="value result" id="time-result" readonly placeholder="转换后显示日期时间">
+        <p class="feedback" role="status"></p>
+      </form>
+      <form class="converter" id="from-date" aria-labelledby="date-title">
+        <h2 id="date-title">日期时间 → 时间戳</h2>
+        <div class="field-head"><label for="datetime">日期时间</label><label>输出单位 <select id="output-unit"><option value="s">秒（s）</option><option value="ms">毫秒（ms）</option></select></label></div>
+        <input id="datetime" class="value" type="text" autocomplete="off" spellcheck="false" aria-describedby="help" placeholder="2024-01-01 08:00:00.123">
+        <div class="actions"><button type="submit" class="button primary">转为时间戳</button></div>
+        <label for="stamp-result">时间戳结果</label><input class="value result" id="stamp-result" readonly placeholder="转换后显示整数时间戳">
+        <p class="feedback" role="status"></p>
+      </form>
+    </div>
+  </main>
+  <footer class="wrap footer">本地处理 · 无需上传</footer>
+</body>
+</html>

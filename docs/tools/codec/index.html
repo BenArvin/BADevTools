@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在浏览器本地转换文本、字节与编码，计算 SHA-1 和 MD5 摘要。">
+  <title>编解码工作台 · BA DevTools</title>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="./codec.css">
+  <script defer src="./md5.js"></script>
+  <script defer src="./codecs.js"></script>
+  <script defer src="./lldb.js"></script>
+  <script defer src="./literals.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="../../index.html"><span class="brand-icon" aria-hidden="true">&gt;_</span>BA DevTools</a>
+    <nav aria-label="主导航"><a href="../../index.html">工具总览</a><a aria-current="page" href="./index.html">编解码</a><a href="../timestamp/index.html">时间戳</a><a href="../format/index.html">格式化</a><a href="../log/index.html">日志检查</a><a href="../diff/index.html">文本对比</a></nav>
+  </div></header>
+  <main class="wrap workspace">
+    <h1>编解码工作台</h1>
+    <noscript><p>此工具需要启用 JavaScript 才能处理文本。</p></noscript>
+    <div class="desk">
+      <aside class="formats" aria-label="操作类型">
+        <h2>可逆转换</h2><nav aria-label="可逆转换"><a href="#url">URL</a><a href="#base64">Base64</a><a href="#ascii">ASCII</a><a href="#utf8">UTF-8</a></nav>
+        <h2>开发转换</h2><nav aria-label="开发转换"><a href="#lldb">LLDB → JSON</a><a href="#oc-string">OC 字符串</a><a href="#js-string">JS 字符串</a></nav>
+        <h2>单向摘要</h2><nav aria-label="单向摘要"><a href="#sha1">SHA-1</a><a href="#md5">MD5</a></nav>
+      </aside>
+      <section class="editor" aria-labelledby="operation-title">
+        <div class="operation-head"><h2 id="operation-title">URL</h2>
+          <label id="format-control" hidden>表示格式 <select id="format"></select></label>
+        </div>
+        <p id="hint" class="hint"></p>
+        <div class="fields" id="fields">
+          <div class="field"><div class="field-head"><label for="plain">原文</label><button type="button" class="action" data-copy="plain" aria-label="复制原文">复制</button></div><textarea id="plain" aria-describedby="hint" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+          <div class="controls" role="group" aria-label="转换操作">
+            <button type="button" class="button primary" id="encode"><span id="encode-label">编码</span><span class="arrow" aria-hidden="true">→</span></button>
+            <button type="button" class="button" id="decode"><span class="arrow" aria-hidden="true">←</span><span id="decode-label">解码</span></button>
+          </div>
+          <div class="field" id="coded-field"><div class="field-head"><label for="coded">编码文本</label><button type="button" class="action" data-copy="coded" aria-label="复制编码文本">复制</button></div><textarea id="coded" aria-describedby="hint" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+          <section id="digest-field" aria-labelledby="digest-title" hidden><h3 id="digest-title">摘要结果</h3><div id="digests"></div></section>
+        </div>
+        <div class="toolbar"><button type="button" class="action" id="example">填入示例</button><button type="button" class="action" id="clear">清空当前内容</button></div>
+        <p class="status" id="status" role="status"></p>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap footer">本地处理 · 无需上传</footer>
+</body>
+</html>

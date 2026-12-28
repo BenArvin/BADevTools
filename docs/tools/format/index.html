@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="离线格式化代码，压缩 JSON、JavaScript 和 HTML，在 JSON 与 YAML 之间转换，并在原文中定位错误。">
+  <title>格式化工作台 · BA DevTools</title>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="./format.css">
+  <script defer src="./vendor/standalone.js"></script>
+  <script defer src="./vendor/plugins/babel.js"></script>
+  <script defer src="./vendor/plugins/estree.js"></script>
+  <script defer src="./vendor/plugins/yaml.js"></script>
+  <script defer src="./vendor/plugins/html.js"></script>
+  <script defer src="./vendor/parsers.js"></script>
+  <script defer src="./vendor/terser.js"></script>
+  <script defer src="./engine.js"></script>
+  <script defer src="./convert.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="../../index.html"><span class="brand-icon" aria-hidden="true">&gt;_</span>BA DevTools</a>
+    <nav aria-label="主导航"><a href="../../index.html">工具总览</a><a href="../codec/index.html">编解码</a><a href="../timestamp/index.html">时间戳</a><a aria-current="page" href="./index.html">格式化</a><a href="../log/index.html">日志检查</a><a href="../diff/index.html">文本对比</a></nav>
+  </div></header>
+  <main class="wrap workspace">
+    <h1>格式化工作台</h1>
+    <noscript><p>此工具需要启用 JavaScript。</p></noscript>
+    <nav class="formats" aria-label="选择格式"><a href="#json">JSON</a><a href="#yaml">YAML / YML</a><a href="#js">JavaScript</a><a href="#html">HTML</a></nav>
+    <p class="hint">选择原文格式。JSON、JavaScript 和 HTML 可压缩；JSON 和 YAML 可互转。结果显示在右栏，错误标在左栏原文中，内容不会上传或执行。</p>
+    <div class="panes">
+      <section><div class="field-head"><label for="source">原文</label><button class="action" type="button" id="example">填入示例</button></div>
+        <div class="editor-box" id="editor-box">
+          <div class="overlay" aria-hidden="true"><pre id="paint"></pre></div>
+          <textarea id="source" wrap="off" dir="ltr" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="message"></textarea>
+        </div>
+        <div class="actions"><button class="button primary" type="button" id="format">格式化</button><button class="button" type="button" id="minify">压缩</button><button hidden class="button" type="button" id="convert"></button><button class="action" type="button" id="clear">清空</button></div>
+        <div class="diagnosis"><p id="message" role="status"></p><button hidden class="action" type="button" id="locate">定位错误</button></div>
+      </section>
+      <section><div class="field-head"><label for="result" id="result-label">处理结果</label><button class="action" type="button" id="copy" disabled>复制结果</button></div>
+        <textarea class="result" id="result" readonly wrap="off" dir="ltr" spellcheck="false" placeholder="处理成功后在此显示"></textarea>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap footer">本地处理 · 无需上传</footer>
+</body>
+</html>
